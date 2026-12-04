@@ -55,3 +55,17 @@ test("animações idle, caminhada e voo estão registradas para cada espécie", 
     assert.ok(animations[`animation.dragon_survival.${id}.fly`]);
   }
 });
+
+test("todas as espécies recebem mandíbula em repouso e cauda articulada ao andar e voar", async () => {
+  for (const id of species) {
+    const file = await json(`../bedrock/resource_pack/animations/dragon_${id}.animation.json`);
+    const animations = file.animations;
+    assert.ok(animations[`animation.dragon_survival.${id}.idle`].bones.jaw, `${id}: mandíbula idle`);
+    for (const state of ["walk", "fly"]) {
+      const bones = animations[`animation.dragon_survival.${id}.${state}`].bones;
+      for (const tail of ["tail_base", "tail_mid", "tail_tip"]) {
+        assert.ok(bones[tail], `${id}: ${tail} na animação ${state}`);
+      }
+    }
+  }
+});
