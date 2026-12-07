@@ -23,7 +23,7 @@ const species = [
 function showGeneral(player) {
   const form = new ActionFormData()
     .title("Livro dos Dragões — Guia")
-    .body("REGRAS GERAIS\n\n• Energia, fome e saúde são indicadores separados. O MIS avalia os três em conjunto.\n• A alimentação e a recuperação variam conforme a espécie.\n• A montaria foi projetada para dragões adultos e domesticados. O Dragão de Lava nunca pode ser montado.\n• Algumas habilidades descritas ainda são experimentais ou aguardam efeitos completos no Minecraft.\n\nMONTARIA — ESTADO ATUAL\nA integração exige a tag ds:tamed. O sistema de domesticação ainda precisa aplicar essa tag; por isso, a sela pode continuar sem montar até essa etapa ser concluída.\n\nComando técnico temporário para teste em um dragão de Fogo adulto: /tag @e[type=dragon_survival:fire_dragon,c=1] add ds:tamed\n\nUse o botão abaixo para consultar uma espécie.");
+    .body("REGRAS GERAIS\n\n• Energia, fome e saúde são indicadores separados. O MIS avalia os três em conjunto.\n• A alimentação e a recuperação variam conforme a espécie.\n• A montaria foi projetada para dragões adultos e domesticados. O Dragão de Lava nunca pode ser montado.\n• Algumas habilidades descritas ainda são experimentais ou aguardam efeitos completos no Minecraft.\n\nMONTARIA — ESTADO ATUAL\nDOMESTICAÇÃO\nAproxime-se e ofereça alimentos favoritos da espécie. Cada alimento favorito aumenta a confiança em 20%; alimentos comuns aceitos aumentam 10%. Ao chegar a 100%, o dragão forma vínculo permanente com o jogador.\n\nATALHO CRIATIVO\nA Essência do Vínculo Dracônico domestica instantaneamente qualquer espécie, sem etapas de confiança. O item aparece no inventário criativo e não possui receita de fabricação.\n\nMONTARIA\nSomente dragões adultos e domesticados aceitam a sela. O Dragão de Lava nunca pode ser montado.\n\nUse o botão abaixo para consultar uma espécie.");
   form.button("Ver as 15 espécies").button("Voltar ao índice");
   form.show(player).then(r => { if (!r.canceled && r.selection === 0) showIndex(player); }).catch(() => {});
 }
@@ -32,7 +32,7 @@ function showSpecies(player, index) {
   const [name, habitat, diet, behavior, abilities] = species[index];
   const form = new ActionFormData()
     .title("Dragão de " + name)
-    .body("HABITAT\n" + habitat + "\n\nALIMENTAÇÃO\n" + diet + "\n\nCOMPORTAMENTO\n" + behavior + "\n\nFUNÇÕES E HABILIDADES\n" + abilities + "\n\nMONTARIA\nSomente adulto e domesticado. Exceção: Dragão de Lava não é montável.\n\nNota: esta ficha descreve o projeto. Recursos marcados como experimentais podem ainda não produzir todos os efeitos no jogo.");
+    .body("HABITAT\n" + habitat + "\n\nALIMENTAÇÃO\n" + diet + "\n\nCOMPORTAMENTO\n" + behavior + "\n\nFUNÇÕES E HABILIDADES\n" + abilities + "\n\nMONTARIA\nSomente adulto e domesticado. A confiança é construída com alimentos; a Essência do Vínculo Dracônico, disponível no Criativo, domestica instantaneamente. Exceção: Dragão de Lava não é montável.\n\nNota: esta ficha descreve o projeto. Recursos marcados como experimentais podem ainda não produzir todos os efeitos no jogo.");
   form.button("Espécie anterior").button("Índice de espécies").button("Próxima espécie");
   form.show(player).then(r => {
     if (r.canceled) return;
