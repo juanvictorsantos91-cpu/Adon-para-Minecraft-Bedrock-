@@ -112,6 +112,12 @@ function handleDragonInteraction(event) {
       return;
     }
     if (itemId && itemId !== SADDLE_ITEM_ID) {
+      const species = speciesOf(dragon);
+      const accepted = (preferredFoods[species] ?? []).includes(itemId) || commonFoods.includes(itemId);
+      if (!accepted) {
+        player.sendMessage("§eEste alimento não desperta a confiança desta espécie.");
+        return;
+      }
       if (!consumeHeldItem(player, itemId)) return;
       feedForTrust(dragon, player, itemId);
       return;
