@@ -189,7 +189,8 @@ for(const id of species){
   lang+="\nitem.spawn_egg.entity."+entityId+".name=Ovo de Invocação do Dragão de "+names[id];
 }
 itemAtlas.texture_data["dragon_survival:dragon_guide"]={textures:"textures/items/book_normal"};
-itemAtlas.texture_data["dragon_survival:dragon_master_treat"]={textures:"textures/items/golden_apple"};
+itemAtlas.texture_data["dragon_survival:dragon_master_treat"]={textures:"textures/items/dragon_master_treat"};
+await writeFile(path.join(root,"bedrock/resource_pack/textures/items/dragon_master_treat.png"),png(16,palettes.light));
 lang+="\nitem.dragon_survival:dragon_guide.name=Livro dos Dragões";
 await writeJson(path.join(root,"bedrock/resource_pack/textures/item_texture.json"),itemAtlas);
 await writeFile(langFile,lang+"\n");
