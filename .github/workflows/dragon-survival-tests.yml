@@ -2,9 +2,9 @@ name: Dragon Survival Core Tests
 
 on:
   pull_request:
-    branches: [main, feature/dragon-domestication-system, interacao]
+    branches: [main, feature/dragon-domestication-system]
   push:
-    branches: [feature/dragon-survival-core, feature/mis-bedrock-data-contract, dragon-survival/consolidated, feature/flight-refinement, feature/vanilla-saddle-mount, feature/dragon-guide-mount-fix, feature/dragon-domestication-system]
+    branches: [feature/dragon-survival-core, feature/mis-bedrock-data-contract, dragon-survival/consolidated, feature/flight-refinement, feature/vanilla-saddle-mount, feature/dragon-guide-mount-fix, feature/dragon-domestication-system, interacao]
 
 jobs:
   node-tests:
