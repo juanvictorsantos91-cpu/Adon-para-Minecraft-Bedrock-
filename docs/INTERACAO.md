@@ -116,6 +116,6 @@ Foi observado que `dragon-initializer.js` atribui `ds:stage:adult` quando a enti
 - **Branch:** `interacao`; **base:** `feature/dragon-domestication-system`.
 - **Implementado:** correções no controlador, centralização da sela, injeção de `system` e ampliação dos testes.
 - **Motivo:** evitar mutações em before-event, corrigir a chamada de montaria, preservar itens no Criativo e evitar listeners duplicados.
-- **Testes:** ainda não executados nesta sessão; não declarar aprovado até execução.
-- **Pendente:** testes/build, JSON rideable, estágio adulto real e teste no Minecraft.
+- **Testes:** GitHub Actions #752 concluído com sucesso. Build do Behavior Pack, verificações de sintaxe, `npm test` e quatro simulações passaram. Isso valida o código automatizado, não o comportamento dentro do Minecraft.
+- **Pendente:** revisar JSON rideable, estágio adulto real e teste no Minecraft.
 - **Orientação ao Claude:** revise os commits desta branch. Não reintroduza `dragon.addRider`, mutações no before-event, comparação `"creative"` ou segundo listener. Ao terminar, atualize este mesmo arquivo com sua análise, alterações e testes.
