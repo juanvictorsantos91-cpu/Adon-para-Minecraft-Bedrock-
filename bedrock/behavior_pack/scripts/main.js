@@ -14,7 +14,7 @@ import { registerDragonInteractions } from "./core/adapters/bedrock/dragon-domes
 import { registerDragonGuide } from "./core/adapters/bedrock/dragon-guide.js";
 
 const TICK_INTERVAL = 40;
-try { registerDragonInteractions(world); } catch { /* Interações e domesticação opcionais: não interrompem o MIS. */ }
+try { registerDragonInteractions(world, system); } catch { /* Interações e domesticação opcionais: não interrompem o MIS. */ }
 try { registerDragonGuide(world, system); } catch { /* O guia é opcional e não interrompe o MIS. */ }
 const QUERY_RADIUS = 32;
 const DIMENSIONS = ["overworld", "nether", "the_end"];
