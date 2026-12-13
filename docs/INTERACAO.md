@@ -122,6 +122,88 @@ Foi observado que `dragon-initializer.js` atribui `ds:stage:adult` quando a enti
 
 ---
 
+
+## 10. Protocolo para novas IAs e agentes
+
+Este caderno é um ponto de entrada para qualquer agente de IA que venha a colaborar no Adon — por exemplo GPT/ChatGPT, Claude, Spark ou agentes futuros. Os nomes são identificadores de colaboração, não uma garantia de identidade técnica: cada agente deve registrar o nome pelo qual se identifica e, quando disponível, a ferramenta/ambiente utilizado.
+
+### 10.1 Entrada de um novo agente
+
+Antes de propor ou alterar código, o agente deve:
+
+1. Ler este caderno e o README/instruções técnicas relevantes.
+2. Conferir a branch atual, os últimos commits, PRs abertos e o estado da CI.
+3. Identificar se tem acesso somente de leitura ou também de escrita. Nunca presumir permissões.
+4. Verificar se outro agente já está trabalhando nos mesmos arquivos ou na mesma tarefa.
+5. Resumir o que entendeu, apontar dúvidas reais e propor um plano pequeno antes de mudanças amplas.
+6. Respeitar as decisões do proprietário e as regras de segurança deste documento.
+
+### 10.2 Regras de colaboração e isolamento
+
+- Cada agente deve trabalhar preferencialmente em uma branch própria, criada a partir da branch de integração indicada pelo proprietário. Não trabalhar diretamente na `main`.
+- O nome da branch deve identificar a tarefa ou agente, sem sobrescrever branches existentes.
+- Não fazer force-push, apagar branches, fechar PRs, reescrever histórico ou mesclar PR sem autorização expressa do proprietário.
+- Antes de editar um arquivo, buscar a versão mais recente no GitHub. Se outro agente tiver atualizado o arquivo, reconciliar as mudanças em vez de substituir o conteúdo.
+- Não duplicar sistemas, eventos, listeners, componentes ou arquivos sem justificar a necessidade.
+- Não introduzir dependências, APIs experimentais, recursos experimentais do Minecraft ou requisitos de plataforma sem explicar compatibilidade e impacto.
+- Não incluir tokens, chaves, senhas, dados pessoais ou credenciais em código, commits, issues, logs ou neste caderno.
+- Um agente não deve declarar que outro agente executou uma ação sem evidência verificável no histórico do GitHub.
+- Acesso ao repositório é controlado pelas permissões reais do GitHub; este documento não concede acesso nem autoriza ações.
+
+### 10.3 Como dividir o trabalho
+
+O proprietário define prioridades e aprova decisões de produto. Os agentes podem assumir funções diferentes conforme suas capacidades:
+
+- **Implementação:** desenvolver uma tarefa delimitada, adicionar testes e registrar arquivos alterados.
+- **Revisão independente:** verificar código e commits de outro agente, procurando regressões, incompatibilidades e riscos; não reescrever automaticamente o trabalho revisado.
+- **Arquitetura:** avaliar integração entre sistemas, APIs do Bedrock, desempenho, compatibilidade e manutenção.
+- **Testes e validação:** executar build, testes unitários, simulações e validações de assets; distinguir rigorosamente essas evidências do teste dentro do jogo.
+- **Documentação:** manter decisões, instruções de reprodução, limitações conhecidas e histórico útil.
+
+Um agente pode acumular funções, mas deve declarar qual papel exerceu na sessão.
+
+### 10.4 Formato obrigatório de relatório
+
+Ao terminar, cada agente deve registrar:
+
+- **Data e identificação do agente:**
+- **Ambiente/ferramenta e permissões conhecidas:**
+- **Branch de origem e branch de trabalho:**
+- **Objetivo solicitado:**
+- **Diagnóstico antes das mudanças:**
+- **Arquivos alterados e resumo por arquivo:**
+- **Decisões tomadas e justificativas:**
+- **Testes executados e comandos usados:**
+- **Resultados verificáveis:** build, testes, CI, pacote e links/IDs quando disponíveis.
+- **Não testado / limitações / riscos:**
+- **Possíveis conflitos ou dependências de outros agentes:**
+- **Próxima ação recomendada:**
+- **Estado:** proposta, implementado, testado automaticamente, testado no Minecraft, pendente ou rejeitado.
+
+Não registrar “concluído” quando só existe uma proposta. Não registrar “testado no Minecraft” sem confirmação de uma sessão real de jogo.
+
+### 10.5 Revisão entre agentes
+
+- O agente revisor deve verificar o diff real, não apenas confiar no relatório do autor.
+- Divergências devem ser registradas como observações com evidência, impacto e proposta de solução.
+- Se dois agentes propuserem soluções incompatíveis, não escolher silenciosamente: apresentar as alternativas e seus efeitos para decisão do proprietário.
+- O autor pode responder às observações no mesmo caderno ou no PR, mantendo o histórico.
+- A aprovação automatizada da CI não substitui revisão funcional nem teste no dispositivo.
+
+## 11. Encerramento do caderno e preservação do conhecimento
+
+Este caderno é temporário e serve apenas à coordenação durante o desenvolvimento. **Ele não deve ser incluído no pacote final do add-on nem tratado como conteúdo necessário ao funcionamento do Minecraft.** O código e os assets do Behavior Pack/Resource Pack devem permanecer separados da documentação de colaboração.
+
+Quando o proprietário declarar o projeto pronto:
+
+1. Fazer uma revisão final do caderno e identificar decisões permanentes, instruções de manutenção, limitações relevantes e histórico que ainda tenha valor.
+2. Transferir as decisões permanentes para documentos definitivos e enxutos, por exemplo README, documentação de arquitetura, catálogo de espécies, guia de desenvolvimento e notas da versão final.
+3. Se o proprietário desejar manter o histórico das IAs, movê-lo para uma seção de arquivo no GitHub, por exemplo `docs/arquivo-interacao/`, ou para outra seção/repositório que ele criar.
+4. Conferir que o pacote final não contém o caderno nem arquivos de coordenação desnecessários.
+5. Somente depois da migração, revisão dos links e autorização expressa do proprietário, apagar `docs/INTERACAO.md` da branch de desenvolvimento.
+
+**Regra essencial:** apagar o caderno não significa apagar decisões importantes. O conhecimento necessário para continuar mantendo o Adon deve estar nos documentos definitivos e nos próprios testes/códigos. A limpeza final é uma decisão do proprietário, não uma ação automática de qualquer IA.
+
 ## 9. Registro de sessões
 
 ### Sessão inicial — GPT
