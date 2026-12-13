@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initializeDragonEntity } from "../src/adapters/bedrock/dragon-initializer.js";
+import { initializeDragonEntity, refreshDragonLifeStage } from "../src/adapters/bedrock/dragon-initializer.js";
 
 function mockDragon(typeId = "dragon_survival:fire_dragon", id = "fire-001", initial = []) {
   const tags = new Set(initial);
@@ -52,4 +52,48 @@ test("inicializa a identidade e necessidades das quinze espécies", () => {
 test("ignora entidades comuns e espécies não registradas", () => {
   assert.equal(initializeDragonEntity(mockDragon("minecraft:wolf")), null);
   assert.equal(initializeDragonEntity(mockDragon("dragon_survival:crystal_dragon")), null);
+});
+
+test("filhote nascido no mundo entra como hatchling e não como adulto", () => {
+  const dragon = mockDragon("dragon_survival:fire_dragon", "born-001");
+  const result = initializeDragonEntity(dragon, 500, { spawnCause: "Born" });
+  assert.equal(result.lifeStage, "hatchling");
+  assert.ok(dragon.getTags().includes("ds:stage:hatchling"));
+  assert.ok(!dragon.getTags().includes("ds:stage:adult"));
+  assert.ok(dragon.getTags().includes("ds:stage_source:born"));
+});
+
+test("ovo de invocação, comando e dragão já existente continuam adultos", () => {
+  const fromEgg = mockDragon("dragon_survival:water_dragon", "egg-001");
+  assert.equal(initializeDragonEntity(fromEgg, 500, { spawnCause: "SpawnEgg" })?.lifeStage, "adult");
+  assert.ok(fromEgg.getTags().includes("ds:stage:adult"));
+
+  const legacy = mockDragon("dragon_survival:ice_dragon", "legacy-001");
+  assert.equal(initializeDragonEntity(legacy, 500)?.lifeStage, "adult");
+  assert.ok(legacy.getTags().includes("ds:stage:adult"));
+});
+
+test("fase de vida cresce pela idade e nunca rebaixa", () => {
+  const DAY = 24_000;
+  const dragon = mockDragon("dragon_survival:earth_dragon", "grow-001");
+  initializeDragonEntity(dragon, 0, { spawnCause: "born" });
+  assert.ok(dragon.getTags().includes("ds:stage:hatchling"));
+
+  assert.equal(refreshDragonLifeStage(dragon, 2 * DAY), "hatchling");
+  assert.equal(refreshDragonLifeStage(dragon, 4 * DAY), "juvenile");
+  assert.ok(dragon.getTags().includes("ds:stage:juvenile"));
+  assert.ok(!dragon.getTags().includes("ds:stage:hatchling"));
+  assert.equal(refreshDragonLifeStage(dragon, 11 * DAY), "adult");
+  assert.ok(dragon.getTags().includes("ds:stage:adult"));
+
+  // Um adulto invocado (ou um dragão antigo) não volta a filhote.
+  const adult = mockDragon("dragon_survival:wind_dragon", "adult-001");
+  initializeDragonEntity(adult, 90_000);
+  assert.equal(refreshDragonLifeStage(adult, 90_010), "adult");
+  assert.ok(adult.getTags().includes("ds:stage:adult"));
+});
+
+test("atualização de fase ignora dragão sem marca de nascimento", () => {
+  const dragon = mockDragon("dragon_survival:sand_dragon", "no-spawn-001", ["ds:stage:hatchling"]);
+  assert.equal(refreshDragonLifeStage(dragon, 90_000), "hatchling");
 });

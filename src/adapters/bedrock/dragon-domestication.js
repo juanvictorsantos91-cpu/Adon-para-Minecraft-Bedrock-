@@ -23,7 +23,11 @@ const preferredFoods = {
   radioactive: ["minecraft:beef", "minecraft:cooked_beef", "minecraft:rabbit", "minecraft:iron_nugget", "minecraft:redstone"],
   shadow: ["minecraft:spider_eye", "minecraft:rabbit", "minecraft:chicken", "minecraft:cooked_rabbit"]
 };
-const commonFoods = ["minecraft:beef","minecraft:cooked_beef","minecraft:chicken","minecraft:cooked_chicken","minecraft:rabbit","minecraft:cooked_rabbit","minecraft:salmon","minecraft:cod"];
+const commonFoods = [
+  "minecraft:beef", "minecraft:cooked_beef", "minecraft:chicken",
+  "minecraft:cooked_chicken", "minecraft:rabbit", "minecraft:cooked_rabbit",
+  "minecraft:salmon", "minecraft:cod"
+];
 
 function speciesOf(dragon) {
   return dragon.typeId.slice("dragon_survival:".length).replace(/_dragon$/, "");
@@ -34,7 +38,9 @@ function readTrust(dragon) {
   return Number.isFinite(value) ? Math.max(0, Math.min(MAX_TRUST, value)) : 0;
 }
 function writeTrust(dragon, value) {
-  for (const tag of dragon.getTags()) if (tag.startsWith(TRUST_PREFIX)) dragon.removeTag(tag);
+  for (const tag of dragon.getTags()) {
+    if (tag.startsWith(TRUST_PREFIX)) dragon.removeTag(tag);
+  }
   dragon.addTag(TRUST_PREFIX + String(Math.max(0, Math.min(MAX_TRUST, value))));
 }
 function ownerTag(player) {
@@ -49,10 +55,20 @@ function heldItem(player) {
   if (!inventory || !Number.isInteger(slot)) return null;
   return { inventory, slot, stack: inventory.getItem(slot) };
 }
+
+/**
+ * Só altera inventário fora do callback before-event.
+ * O modo oficial retornado por Player.getGameMode() é GameMode.Creative,
+ * cujo valor textual é "Creative" (C maiúsculo), não "creative".
+ */
 function consumeHeldItem(player, expectedId) {
-  if (player.getGameMode?.() === "creative") return true;
   const held = heldItem(player);
   if (!held?.stack || held.stack.typeId !== expectedId) return false;
+
+  // No Criativo o item continua no inventário; ainda validamos a mão selecionada
+  // para impedir que uma troca de slot entre o evento e o callback consuma outro item.
+  if (player.getGameMode?.() === "Creative") return true;
+
   if (held.stack.amount > 1) {
     held.stack.amount -= 1;
     held.inventory.setItem(held.slot, held.stack);
@@ -62,24 +78,23 @@ function consumeHeldItem(player, expectedId) {
   return true;
 }
 function bindOwner(dragon, player) {
-  for (const tag of dragon.getTags()) if (tag.startsWith(OWNER_PREFIX)) dragon.removeTag(tag);
+  for (const tag of dragon.getTags()) {
+    if (tag.startsWith(OWNER_PREFIX)) dragon.removeTag(tag);
+  }
   dragon.addTag(TAME_TAG);
   dragon.addTag(ownerTag(player));
   writeTrust(dragon, MAX_TRUST);
 }
 function tameWithUniversalTreat(dragon, player) {
   bindOwner(dragon, player);
-  player.sendMessage("§d✦ O vínculo foi formado instantaneamente! Este dragão está 100% domesticado e reconhece você como proprietário.");
+  player.sendMessage("§d✦ Vínculo formado instantaneamente! Este dragão está 100% domesticado e reconhece você como proprietário.");
 }
 function feedForTrust(dragon, player, itemId) {
-  const species = speciesOf(dragon);
-  const preferred = preferredFoods[species] ?? [];
+  const preferred = preferredFoods[speciesOf(dragon)] ?? [];
   const isPreferred = preferred.includes(itemId);
   const isCommon = commonFoods.includes(itemId);
-  if (!isPreferred && !isCommon) {
-    player.sendMessage("§eEste alimento não desperta a confiança desta espécie.");
-    return;
-  }
+  if (!isPreferred && !isCommon) return;
+
   const points = isPreferred ? 20 : 10;
   const next = Math.min(MAX_TRUST, readTrust(dragon) + points);
   writeTrust(dragon, next);
@@ -87,78 +102,137 @@ function feedForTrust(dragon, player, itemId) {
     bindOwner(dragon, player);
     player.sendMessage("§a✦ O dragão confia plenamente em você e agora está domesticado!");
   } else {
-    player.sendMessage("§bO dragão está ficando mais confiante: " + next + "% (" + (isPreferred ? "alimento favorito" : "alimento aceito") + ").");
+    player.sendMessage("§bO dragão está ficando mais confiante: " + next + "% (" +
+      (isPreferred ? "alimento favorito" : "alimento aceito") + ").");
   }
 }
-function handleDragonInteraction(event) {
-  const dragon = event.target;
-  if (!dragon?.typeId?.startsWith("dragon_survival:")) return;
-  event.cancel = true;
-  const player = event.player;
-  const itemId = event.itemStack?.typeId ?? "";
-  try {
-    const owner = currentOwner(dragon);
-    if (dragon.hasTag(TAME_TAG) && owner && owner !== ownerTag(player)) {
-      player.sendMessage("§eEste dragão já possui um vínculo com outro jogador.");
-      return;
-    }
-    if (itemId === UNIVERSAL_TREAT_ID) {
-      if (!consumeHeldItem(player, UNIVERSAL_TREAT_ID)) return;
-      tameWithUniversalTreat(dragon, player);
-      return;
-    }
-    if (dragon.hasTag(TAME_TAG) && owner === ownerTag(player) && itemId !== SADDLE_ITEM_ID) {
-      player.sendMessage("§aEste dragão já é seu companheiro. Segure uma sela para montá-lo quando adulto.");
-      return;
-    }
-    if (itemId && itemId !== SADDLE_ITEM_ID) {
-      const species = speciesOf(dragon);
-      const accepted = (preferredFoods[species] ?? []).includes(itemId) || commonFoods.includes(itemId);
-      if (!accepted) {
-        player.sendMessage("§eEste alimento não desperta a confiança desta espécie.");
-        return;
-      }
-      if (!consumeHeldItem(player, itemId)) return;
-      feedForTrust(dragon, player, itemId);
-      return;
-    }
-    if (itemId === SADDLE_ITEM_ID) {
-      if (!canUseSaddleOnDragon(dragon)) {
-        if (dragon.typeId === "dragon_survival:lava_dragon") player.sendMessage("§cO Dragão de Lava nunca pode ser montado.");
-        else if (!dragon.hasTag("ds:stage:adult")) player.sendMessage("§eApenas dragões adultos podem ser montados.");
-        else if (!dragon.hasTag(TAME_TAG)) player.sendMessage("§eEste dragão ainda não foi domesticado. Alimente-o ou use o alimento universal.");
-        else player.sendMessage("§eEste dragão já está sendo montado.");
-        return;
-      }
-      if (typeof dragon.addRider !== "function") {
-        player.sendMessage("§cA API de montaria não está disponível nesta versão do jogo.");
-        return;
-      }
-      dragon.addRider(player);
-      if (!consumeHeldItem(player, SADDLE_ITEM_ID)) {
-        try { dragon.removeRider(player); } catch {}
-        player.sendMessage("§cNão foi possível consumir a sela; montaria cancelada.");
-        return;
-      }
-      dragon.addTag(SADDLED_TAG);
-      dragon.addTag(MOUNTED_TAG);
-      dragon.addTag("ds:mount:player_controlled");
-      player.sendMessage("§aVocê montou no seu dragão!");
-      return;
-    }
-    if (!dragon.hasTag(TAME_TAG)) {
-      player.sendMessage("§7Ofereça um alimento favorito para começar a ganhar confiança.");
-    } else {
-      player.sendMessage("§aEste dragão já é seu companheiro.");
-    }
-  } catch {
-    try { player.sendMessage("§cNão foi possível concluir a interação com o dragão."); } catch {}
+function isEntityAvailable(entity) {
+  return Boolean(entity) && entity.isValid !== false;
+}
+function rejectMount(player, dragon) {
+  if (dragon.typeId === "dragon_survival:lava_dragon") {
+    player.sendMessage("§cO Dragão de Lava nunca pode ser montado.");
+  } else if (!dragon.hasTag("ds:stage:adult")) {
+    player.sendMessage("§eApenas dragões adultos podem ser montados.");
+  } else if (!dragon.hasTag(TAME_TAG)) {
+    player.sendMessage("§eEste dragão ainda não foi domesticado. Alimente-o ou use o alimento universal.");
+  } else if (dragon.hasTag(MOUNTED_TAG)) {
+    player.sendMessage("§eEste dragão já está sendo montado.");
+  } else {
+    player.sendMessage("§cEste dragão não possui um componente de montaria compatível.");
   }
 }
 
-export function registerDragonInteractions(world) {
+/**
+ * Único controlador de interação de dragões.
+ *
+ * IMPORTANTE: playerInteractWithEntity é um before-event (execução restrita).
+ * Nesse callback fazemos apenas leitura e event.cancel. Toda alteração de
+ * inventário, tags, mensagens de resultado e montaria ocorre em system.run().
+ */
+function processDragonInteraction(dragon, player, expectedItemId) {
+  if (!isEntityAvailable(dragon) || !isEntityAvailable(player)) return;
+
+  const owner = currentOwner(dragon);
+  if (dragon.hasTag(TAME_TAG) && owner && owner !== ownerTag(player)) {
+    player.sendMessage("§eEste dragão já possui um vínculo com outro jogador.");
+    return;
+  }
+
+  if (expectedItemId === UNIVERSAL_TREAT_ID) {
+    if (!consumeHeldItem(player, UNIVERSAL_TREAT_ID)) {
+      player.sendMessage("§eO alimento universal não está mais na sua mão. Tente novamente.");
+      return;
+    }
+    tameWithUniversalTreat(dragon, player);
+    return;
+  }
+
+  if (expectedItemId === SADDLE_ITEM_ID) {
+    if (!canUseSaddleOnDragon(dragon)) {
+      rejectMount(player, dragon);
+      return;
+    }
+
+    // addRider pertence a EntityRideableComponent, não diretamente a Entity.
+    const rideable = dragon.getComponent("minecraft:rideable");
+    if (!rideable || typeof rideable.addRider !== "function") {
+      player.sendMessage("§cEste dragão não possui minecraft:rideable configurado. A sela não será consumida.");
+      return;
+    }
+
+    let mounted = false;
+    try {
+      mounted = rideable.addRider(player) === true;
+    } catch {
+      mounted = false;
+    }
+    if (!mounted) {
+      player.sendMessage("§cO Minecraft recusou a montaria. A sela foi preservada.");
+      return;
+    }
+
+    // Consome apenas depois que a API confirma a montaria.
+    if (!consumeHeldItem(player, SADDLE_ITEM_ID)) {
+      try { rideable.ejectRider(player); } catch { /* rollback best-effort */ }
+      player.sendMessage("§cA sela mudou antes da confirmação. Montaria desfeita e item preservado.");
+      return;
+    }
+
+    dragon.addTag(SADDLED_TAG);
+    dragon.addTag(MOUNTED_TAG);
+    dragon.addTag("ds:mount:player_controlled");
+    player.sendMessage("§aVocê montou no seu dragão!");
+    return;
+  }
+
+  if (dragon.hasTag(TAME_TAG) && owner === ownerTag(player)) {
+    player.sendMessage("§aEste dragão já é seu companheiro. Segure uma sela para montá-lo quando adulto.");
+    return;
+  }
+
+  if (expectedItemId) {
+    const species = speciesOf(dragon);
+    const accepted = (preferredFoods[species] ?? []).includes(expectedItemId) ||
+      commonFoods.includes(expectedItemId);
+    if (!accepted) {
+      player.sendMessage("§eEste alimento não desperta a confiança desta espécie.");
+      return;
+    }
+    if (!consumeHeldItem(player, expectedItemId)) {
+      player.sendMessage("§eO alimento não está mais na sua mão. Tente novamente.");
+      return;
+    }
+    feedForTrust(dragon, player, expectedItemId);
+    return;
+  }
+
+  player.sendMessage(dragon.hasTag(TAME_TAG)
+    ? "§aEste dragão já é seu companheiro."
+    : "§7Ofereça um alimento favorito para começar a ganhar confiança.");
+}
+
+export function registerDragonInteractions(world, system) {
   const signal = world.beforeEvents?.playerInteractWithEntity;
-  if (!signal?.subscribe) return false;
-  signal.subscribe(handleDragonInteraction);
+  if (!signal?.subscribe || typeof system?.run !== "function") return false;
+
+  signal.subscribe(event => {
+    const dragon = event.target;
+    if (!dragon?.typeId?.startsWith("dragon_survival:")) return;
+
+    // O cancelamento precisa acontecer aqui, antes de o jogo processar a interação.
+    // Nenhuma tag/inventário/componente é modificado neste contexto restrito.
+    event.cancel = true;
+    const player = event.player;
+    const expectedItemId = event.itemStack?.typeId ?? "";
+
+    system.run(() => {
+      try {
+        processDragonInteraction(dragon, player, expectedItemId);
+      } catch {
+        try { player.sendMessage("§cNão foi possível concluir a interação. Nenhum item deve ser consumido em caso de falha."); } catch {}
+      }
+    });
+  });
   return true;
 }

@@ -3,7 +3,7 @@ import { decideDragonBehavior } from "./core/ai/dragon-behavior.js";
 import { buildDragonSnapshot, actionIntentTag } from "./core/adapters/bedrock/snapshot.js";
 import { executeDragonAction } from "./core/adapters/bedrock/action-executor.js";
 import { writeSocialMemory } from "./core/adapters/bedrock/social-memory-writer.js";
-import { initializeDragonEntity } from "./core/adapters/bedrock/dragon-initializer.js";
+import { initializeDragonEntity, refreshDragonLifeStage } from "./core/adapters/bedrock/dragon-initializer.js";
 import { tickMetabolism } from "./core/survival/metabolism.js";
 import { getSpeciesProfile } from "./core/species/profiles/index.js";
 import { writeDragonGroupMembership, writeDragonGroupLeadership } from "./core/adapters/bedrock/dragon-group-writer.js";
@@ -14,7 +14,7 @@ import { registerDragonInteractions } from "./core/adapters/bedrock/dragon-domes
 import { registerDragonGuide } from "./core/adapters/bedrock/dragon-guide.js";
 
 const TICK_INTERVAL = 40;
-try { registerDragonInteractions(world); } catch { /* Interações e domesticação opcionais: não interrompem o MIS. */ }
+try { registerDragonInteractions(world, system); } catch { /* Interações e domesticação opcionais: não interrompem o MIS. */ }
 try { registerDragonGuide(world, system); } catch { /* O guia é opcional e não interrompe o MIS. */ }
 const QUERY_RADIUS = 32;
 const DIMENSIONS = ["overworld", "nether", "the_end"];
@@ -61,7 +61,9 @@ function initializeSpawnedDragon(event) {
   const entity = event?.entity;
   if (!entity?.typeId?.startsWith("dragon_survival:")) return;
   try {
-    initializeDragonEntity(entity, system.currentTick);
+    // O motivo do surgimento define a fase: filhote nascido no mundo começa como hatchling
+    // e cresce pelo ciclo de vida; ovo de invocação e comando continuam adultos.
+    initializeDragonEntity(entity, system.currentTick, { spawnCause: event?.cause });
   } catch {
     // A inicialização será tentada novamente quando a entidade entrar no ciclo de IA.
   }
@@ -299,6 +301,7 @@ function updateDimension(dimension, currentTick) {
   for (const entity of dragons) {
     try {
       initializeDragonEntity(entity, currentTick);
+      refreshDragonLifeStage(entity, currentTick);
       const nearby = dimension.getEntities({
         location: entity.location,
         maxDistance: QUERY_RADIUS
