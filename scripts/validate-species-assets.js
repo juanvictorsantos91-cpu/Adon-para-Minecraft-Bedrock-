@@ -73,7 +73,27 @@ for (const id of species) {
     }
 
     const client = (await readJson(clientPath))["minecraft:client_entity"]?.description;
-    const bp = (await readJson(bpPath))["minecraft:entity"]?.description;
+    const bpEntity = (await readJson(bpPath))["minecraft:entity"];
+    const bp = bpEntity?.description;
+    const components = bpEntity?.components ?? {};
+    const rideable = components["minecraft:rideable"];
+    const groundControlled = "minecraft:input_ground_controlled" in components;
+    if (id === "lava") {
+      check(!rideable, "Lava: não pode declarar minecraft:rideable (espécie não montável)");
+      check(!groundControlled, "Lava: não pode declarar minecraft:input_ground_controlled");
+    } else {
+      check(!!rideable, id + ": minecraft:rideable ausente");
+      if (rideable) {
+        check(rideable.seat_count === 1, id + ": seat_count deve ser 1");
+        check(Array.isArray(rideable.seats) && rideable.seats.length === 1,
+          id + ": deve declarar exatamente um assento");
+        check(rideable.controlling_seat === 0, id + ": controlling_seat deve ser 0");
+        check(Array.isArray(rideable.family_types) && rideable.family_types.includes("player"),
+          id + ": family_types do assento deve incluir player");
+      }
+      check(groundControlled, id + ": minecraft:input_ground_controlled ausente (rider não controla a montaria)");
+    }
+    check(components["minecraft:movement"]?.value > 0, id + ": minecraft:movement inválido");
     check(client?.identifier === bp?.identifier, id + ": identificadores BP/RP divergentes");
     check(client?.geometry?.default === geometry.description.identifier,
       id + ": identificador de geometria não corresponde ao client entity");

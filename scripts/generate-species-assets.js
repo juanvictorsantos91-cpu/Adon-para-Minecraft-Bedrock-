@@ -152,6 +152,7 @@ for(const id of species){
           rider_can_interact: true,
           seats: [{ position: [0, Number((b.height * 0.58).toFixed(2)), Number((b.width * -0.12).toFixed(2))], min_rider_count: 0, max_rider_count: 1 }]
         } } : {}),
+        ...(id !== "lava" ? { "minecraft:input_ground_controlled": {} } : {}),
         "minecraft:physics":{has_gravity:true,has_collision:true},
         "minecraft:pushable":{is_pushable:true,is_pushable_by_piston:true},
         "minecraft:nameable":{},

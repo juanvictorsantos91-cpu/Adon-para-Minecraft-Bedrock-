@@ -63,19 +63,31 @@ O sistema anterior duplicava lógica em `dragon-domestication.js` e `saddle-moun
 
 Foi observado que `dragon-initializer.js` atribui `ds:stage:adult` quando a entidade não tem uma tag de estágio. Isso faz a regra "somente adultos" perder valor. A correção deve ser coordenada com o ciclo de vida: a fase adulta só pode ser marcada quando idade/crescimento confirmar isso. Não contornar liberando montaria de filhotes. Até a integração ser demonstrada, esta regra continua pendente de validação.
 
-## 4. Alterações feitas nesta sessão
+## 4. Alterações feitas
+
+### 4.1 Sessão inicial (GPT)
 
 - `src/adapters/bedrock/dragon-domestication.js`: before-event apenas cancela e agenda com `system.run`; revalida item; compara Criativo com `"Creative"`; preserva domesticação progressiva e alimento universal; monta via `minecraft:rideable`; consome sela apenas após confirmação e usa `ejectRider` em rollback; mensagens explicam recusas.
 - `src/adapters/bedrock/saddle-mount.js`: remove listener duplicado e mantém constantes/validação.
 - `bedrock/behavior_pack/scripts/main.js`: injeta `system` no controlador.
 - `tests/dragon-domestication.test.js`: adiciona testes simulados de execução agendada, alimento universal, Criativo, confiança, montaria, falha de `addRider`, Lava e elegibilidade.
 
+### 4.2 Sessão Spark (2026-12-13)
+
+- `scripts/generate-species-assets.js`: as 14 espécies montáveis passam a declarar `minecraft:input_ground_controlled`. Sem esse componente o jogador sobe no dragão e não consegue conduzi-lo — `minecraft:rideable` sozinho só cria o assento. A Lava continua sem `rideable` e sem controle, como decidido.
+- `scripts/validate-species-assets.js`: o validador agora reprova o build se uma espécie montável perder `minecraft:rideable`, `seat_count: 1`, o único assento, `controlling_seat: 0`, `family_types: [player]` ou `input_ground_controlled`, e se a Lava voltar a declarar `rideable`/controle. Também exige `minecraft:movement` com valor positivo.
+- `src/adapters/bedrock/dragon-initializer.js`: a fase adulta deixou de ser atribuída por omissão. A etapa vem do motivo do surgimento e da idade: nascimento (`entitySpawn` com causa `Born`) entra como `hatchling`; ovo de invocação, comando e dragão que já existia antes desta regra continuam `adult`. A etapa ainda registra a origem em `ds:stage_source:born|summoned|explicit`.
+- `src/adapters/bedrock/dragon-initializer.js`: nova função `refreshDragonLifeStage(entity, currentTick)`, que recalcula a etapa pela idade (`currentTick - ds:spawn_tick`) usando `getLifeStage` de `src/ai/life-cycle.js` — hatchling até 3 dias, juvenile até 10 dias, adult a partir disso. Ela só cresce: nunca rebaixa um adulto para filhote, para uma invocação não virar regressão e um adulto antigo não perder a montaria.
+- `bedrock/behavior_pack/scripts/main.js`: passa a causa do surgimento para a inicialização e chama `refreshDragonLifeStage` em cada ciclo de 40 ticks, o que faz o filhote crescer de verdade com o tempo de mundo.
+- `tests/dragon-initializer.test.js`: quatro testes novos — nascido entra como hatchling; ovo, comando e legado continuam adultos; a etapa cresce e nunca rebaixa; dragão sem marca de nascimento não muda de etapa.
+
 ## 5. O que ainda não está comprovado
 
-- Executar `npm test` e `npm run build:bedrock` nesta branch.
 - Testar montaria dentro do Minecraft Bedrock real, inclusive Android e toque.
-- Confirmar `minecraft:rideable`, assentos e controle em todas as entidades dragão.
-- Integrar idade/ciclo de vida à tag `ds:stage:adult`.
+- Confirmar em jogo que o `input_ground_controlled` deixa o jogador conduzir de fato; o voo controlado continua fora do escopo (depende de impulso por script).
+- Ver se o `minecraft:behavior.random_fly` atrapalha a condução enquanto há montaria; só o teste no jogo responde.
+- Confirmar a causa do evento `entitySpawn` na versão instalada (a regra depende de `Born`); em versões antigas a etapa cai no ramo de invocação.
+- Confirmar que a escala visual cresce com a etapa ou se é preciso um componente de idade escalonada.
 - Confirmar persistência do proprietário após sair/entrar no mundo.
 - Testar multiplayer e bloqueio de interação por jogador que não é proprietário.
 - Confirmar que a sela não é consumida quando o jogo rejeita a montaria.
@@ -100,12 +112,13 @@ Foi observado que `dragon-initializer.js` atribui `ds:stage:adult` quando a enti
 
 ## 8. Próxima sequência
 
-1. Executar testes e build; corrigir falhas sem enfraquecer as regras.
-2. Inspecionar JSON das 15 espécies para `minecraft:rideable`, assentos e controle.
-3. Corrigir a integração de idade/ciclo de vida.
-4. Gerar pacote e validar no Bedrock Android.
-5. Atualizar este documento com resultados reais e abrir/atualizar PR.
+1. ~~Executar testes e build~~ — feito em 2026-12-13: 278/278 com o build aplicado.
+2. ~~Inspecionar `minecraft:rideable`, assentos e controle~~ — feito: 14 espécies com um assento e controle; faltava `input_ground_controlled`, agora presente.
+3. ~~Corrigir a integração de idade/ciclo de vida~~ — feito: etapa vem do surgimento e cresce pela idade.
+4. Gerar pacote e validar no Bedrock Android — o pacote é gerado; falta o teste no jogo.
+5. Atualizar este documento com resultados reais e abrir/atualizar PR — documento atualizado; o commit precisa de credencial de escrita do GitHub.
 6. Só após autorização explícita, considerar merge na `main`.
+7. Próximo marco: condução real da montaria (impulso por script a partir do input do jogador) e escala/aparência por etapa de vida.
 
 ---
 
@@ -119,3 +132,15 @@ Foi observado que `dragon-initializer.js` atribui `ds:stage:adult` quando a enti
 - **Testes:** GitHub Actions #752 concluído com sucesso. Build do Behavior Pack, verificações de sintaxe, `npm test` e quatro simulações passaram. Isso valida o código automatizado, não o comportamento dentro do Minecraft.
 - **Pendente:** revisar JSON rideable, estágio adulto real e teste no Minecraft.
 - **Orientação ao Claude:** revise os commits desta branch. Não reintroduza `dragon.addRider`, mutações no before-event, comparação `"creative"` ou segundo listener. Ao terminar, atualize este mesmo arquivo com sua análise, alterações e testes.
+
+### 2026-12-13 — Spark
+
+- **Branch:** `interacao`, sobre o topo do PR #7; sem merge e sem tocar na `main`.
+- **Arquivos alterados:** `scripts/generate-species-assets.js`, `scripts/validate-species-assets.js`, `src/adapters/bedrock/dragon-initializer.js`, `bedrock/behavior_pack/scripts/main.js`, `tests/dragon-initializer.test.js`, mais as 15 entidades e os assets regenerados pelo build e este documento.
+- **Motivo:** a seção 8 mandava executar testes e build, conferir `rideable`/assentos/controle nas 15 espécies e corrigir a idade/ciclo de vida, sem reintroduzir nada do que a seção 3 proíbe.
+- **O que mudou:** `input_ground_controlled` nas 14 espécies montáveis; validador cobrando assento e controle e proibindo na Lava; `ds:stage:adult` deixou de ser padrão e passou a vir do surgimento e da idade; `refreshDragonLifeStage` no ciclo de 40 ticks faz o dragão crescer (3 e 10 dias); quatro testes novos.
+- **O que foi alternado em relação ao que o GPT deixou:** a regra "adulto só com idade confirmada" foi aplicada com uma exceção explícita — ovo de invocação, comando e dragão pré-existente continuam adultos, porque a fase adulta por omissão só é problema quando é *nascimento*; sem essa exceção, todo dragão invocado viraria filhote por 10 dias. Também discordei do escopo de "controle": `rideable` não faz o jogador conduzir, então acrescentei `input_ground_controlled` como correção mínima, deixando o voo por impulso de script para o próximo marco, em vez de fingir que a montaria está completa.
+- **Testes executados:** `npm test` antes do build dá 269/274 (as 5 falhas são de asset gerado, iguais na `main`); depois de `npm run build:bedrock` dá 278/278 e a validação estrutural aprova as 15 espécies. `node scripts/package-bedrock-addon.js` gera `dist/Dragon-Survival-Prototype.mcaddon` (271 KB, 14 entidades com `input_ground_controlled`).
+- **Resultado:** código, testes, validador e pacote consistentes na branch. Nada disso é teste de jogo.
+- **Riscos:** a regra depende do valor `Born` no evento `entitySpawn`; se a versão não entregar a causa, o dragão nasce adulto como antes. `random_fly` pode brigar com a condução. A escala visual não acompanha a etapa por enquanto.
+- **Próxima tarefa:** teste no Bedrock Android (montar, conduzir, filhote crescer e virar adulto, sela preservada quando a montaria falha) e depois o impulso por script para o voo.
