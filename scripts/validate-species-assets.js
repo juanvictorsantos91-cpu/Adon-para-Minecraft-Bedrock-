@@ -126,6 +126,7 @@ for (const id of species) {
       const animated = new Set(Object.values(animationFile.animations ?? {})
         .flatMap((animation) => Object.keys(animation.bones ?? {})));
       check(animated.has("wing_rear_left") && animated.has("wing_rear_right") &&
+        animated.has("wing_membrane_rear_left") && animated.has("wing_membrane_rear_right") &&
         animated.has("wing_tip_rear_left") && animated.has("wing_tip_rear_right"),
         "Vento: segundo par de asas não está totalmente referenciado nas animações");
     }

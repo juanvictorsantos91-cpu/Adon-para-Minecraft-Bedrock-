@@ -55,3 +55,20 @@ test("animações idle, caminhada e voo estão registradas para cada espécie", 
     assert.ok(animations[`animation.dragon_survival.${id}.fly`]);
   }
 });
+
+test("vento anima independentemente as membranas traseiras nos três estados", async () => {
+  const file = await json("../bedrock/resource_pack/animations/dragon_wind.animation.json");
+  for (const state of ["idle", "walk", "fly"]) {
+    const bones = file.animations[`animation.dragon_survival.wind.${state}`].bones;
+    assert.ok(bones.wing_membrane_rear_left, `${state}: membrana traseira esquerda ausente`);
+    assert.ok(bones.wing_membrane_rear_right, `${state}: membrana traseira direita ausente`);
+    assert.notDeepEqual(
+      bones.wing_membrane_rear_left.rotation,
+      bones.wing_membrane_rear_right.rotation,
+      `${state}: membranas traseiras não estão espelhadas`
+    );
+  }
+  const fly = file.animations["animation.dragon_survival.wind.fly"].bones;
+  assert.equal(fly.wing_membrane_rear_left.rotation[2], "-4 + math.sin(query.anim_time * 14 + 0.55) * 4");
+  assert.equal(fly.wing_membrane_rear_right.rotation[2], "4 - math.sin(query.anim_time * 14 + 0.55) * 4");
+});
