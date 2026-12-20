@@ -104,12 +104,15 @@ for(const id of species){
         const sign=side==="left"?-1:1;
         if(key.endsWith(".idle")){
           value.bones["wing_rear_"+side]={rotation:[0,0,sign*5]};
+          value.bones["wing_membrane_rear_"+side]={rotation:[0,0,sign*2]};
           value.bones["wing_tip_rear_"+side]={rotation:[0,0,sign*3]};
         } else if(key.endsWith(".walk")){
           value.bones["wing_rear_"+side]={rotation:[0,0,sign*10]};
+          value.bones["wing_membrane_rear_"+side]={rotation:[0,0,sign*4]};
           value.bones["wing_tip_rear_"+side]={rotation:[0,0,sign*5]};
         } else if(key.endsWith(".fly")){
           value.bones["wing_rear_"+side]={rotation:[0,0,sign===-1?"-42 + math.sin(query.anim_time * 14 + 0.35) * 30":"42 - math.sin(query.anim_time * 14 + 0.35) * 30"]};
+          value.bones["wing_membrane_rear_"+side]={rotation:[0,0,sign===-1?"-4 + math.sin(query.anim_time * 14 + 0.55) * 4":"4 - math.sin(query.anim_time * 14 + 0.55) * 4"]};
           value.bones["wing_tip_rear_"+side]={rotation:[0,0,sign===-1?"-16 + math.sin(query.anim_time * 14 + 0.75) * 13":"16 - math.sin(query.anim_time * 14 + 0.75) * 13"]};
         }
       }

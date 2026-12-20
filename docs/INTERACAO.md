@@ -226,3 +226,17 @@ Quando o proprietário declarar o projeto pronto:
 - **Resultado:** código, testes, validador e pacote consistentes na branch. Nada disso é teste de jogo.
 - **Riscos:** a regra depende do valor `Born` no evento `entitySpawn`; se a versão não entregar a causa, o dragão nasce adulto como antes. `random_fly` pode brigar com a condução. A escala visual não acompanha a etapa por enquanto.
 - **Próxima tarefa:** teste no Bedrock Android (montar, conduzir, filhote crescer e virar adulto, sela preservada quando a montaria falha) e depois o impulso por script para o voo.
+
+### 2026-12-14 — Manus
+
+- **Ambiente/ferramenta e permissões:** sandbox Manus com GitHub CLI autenticado; permissão de leitura e escrita no repositório. Nenhum merge ou alteração na `main`.
+- **Branch de origem e trabalho:** `interacao` → `manus/wind-rear-membrane-rotation`.
+- **Objetivo:** retomar a tarefa de dar rotação independente às membranas traseiras do Dragão de Vento.
+- **Diagnóstico:** a geometria já criava `wing_membrane_rear_left/right` como filhas de `wing_rear_left/right`, mas o gerador só animava a asa e a ponta; as membranas dependiam apenas da rotação herdada.
+- **Arquivos alterados:** `scripts/generate-species-assets.js` passou a gerar rotações próprias para as membranas em `idle` (±2°), `walk` (±4°) e `fly` (onda senoidal de amplitude 4°, frequência 14 e fase 0.55); `scripts/validate-species-assets.js` agora exige que as duas membranas traseiras apareçam nas animações; `tests/species-bedrock-assets.test.js` verifica presença, espelhamento e expressão de voo.
+- **Decisão:** preservar a hierarquia pai/filho e usar amplitudes menores que as da asa principal, para obter uma flexão independente sem substituir a batida da asa.
+- **Testes executados:** `npm run build:bedrock`, `npm test` e `node scripts/package-bedrock-addon.js`.
+- **Resultados verificáveis:** build e validação estrutural aprovados; **279/279 testes passando**; pacote gerado localmente como `dist/Dragon-Survival-Prototype.mcaddon` durante a validação. Os artefatos gerados não foram incluídos no commit porque o repositório os produz no CI/build.
+- **Não testado / limitações:** não foi testado dentro do Minecraft Bedrock; a soma de rotações pai/filho e a aparência das membranas precisam de validação visual no jogo.
+- **Próxima ação:** revisar o diff, abrir/atualizar PR da branch de trabalho e testar o pacote no Bedrock, sem mesclar automaticamente.
+- **Estado:** implementado e testado automaticamente; teste no Minecraft pendente.
